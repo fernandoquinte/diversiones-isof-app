@@ -1,37 +1,59 @@
-import { createContext, ReactNode, useContext, useState } from 'react';
+import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
 import { login } from '../services/authService';
-import { setToken } from '../services/api';
+import { setAlExpirarSesion, setToken } from '../services/api';
+import { borrarSesion, guardarSesion, leerSesion } from '../services/storage';
 
 interface Sesion {
+  token: string;
   nombre: string;
   rol: string;
 }
 
 interface AuthValue {
   sesion: Sesion | null;
+  cargando: boolean;
+  esAdmin: boolean;
   iniciarSesion: (correo: string, contrasena: string) => Promise<void>;
-  cerrarSesion: () => void;
+  cerrarSesion: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthValue | undefined>(undefined);
 
-// Guarda la sesión y la comparte con toda la app
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [sesion, setSesion] = useState<Sesion | null>(null);
+  const [cargando, setCargando] = useState(true);
 
-  async function iniciarSesion(correo: string, contrasena: string) {
-    const respuesta = await login(correo, contrasena);
-    setToken(respuesta.token);
-    setSesion({ nombre: respuesta.nombre, rol: respuesta.rol });
-  }
-
-  function cerrarSesion() {
+  async function cerrarSesion() {
     setToken(null);
     setSesion(null);
+    await borrarSesion();
+  }
+
+  useEffect(() => {
+    setAlExpirarSesion(() => { cerrarSesion(); });
+    leerSesion()
+      .then((guardada) => {
+        if (!guardada) return;
+        const s: Sesion = JSON.parse(guardada);
+        setToken(s.token);
+        setSesion(s);
+      })
+      .finally(() => setCargando(false));
+    return () => setAlExpirarSesion(null);
+  }, []);
+
+  async function iniciarSesion(correo: string, contrasena: string) {
+    const r = await login(correo, contrasena);
+    const nueva: Sesion = { token: r.token, nombre: r.nombre, rol: r.rol };
+    setToken(nueva.token);
+    await guardarSesion(JSON.stringify(nueva));
+    setSesion(nueva);
   }
 
   return (
-    <AuthContext.Provider value={{ sesion, iniciarSesion, cerrarSesion }}>
+    <AuthContext.Provider
+      value={{ sesion, cargando, esAdmin: sesion?.rol === 'Administrador', iniciarSesion, cerrarSesion }}
+    >
       {children}
     </AuthContext.Provider>
   );
