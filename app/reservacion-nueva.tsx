@@ -6,7 +6,7 @@ import { consultarDisponibilidad, listarProductos } from '../src/services/produc
 import { crearReservacion } from '../src/services/reservacionesService';
 import { mensajeDeError } from '../src/services/api';
 import { Cliente, Disponibilidad, Producto } from '../src/types';
-import { dinero, fechaValida } from '../src/utils/formato';
+import { dinero, fechaValida, formatearFecha } from '../src/utils/formato';
 import { Boton, Campo, COLORES, estilos, MensajeError, Tarjeta } from '../src/components/ui';
 
 export default function NuevaReservacionScreen() {
@@ -90,7 +90,8 @@ export default function NuevaReservacionScreen() {
   }
 
   return (
-    <ScrollView style={estilos.pantalla} contentContainerStyle={estilos.contenido}>
+    <ScrollView style={estilos.pantalla} contentContainerStyle={estilos.contenido}
+      automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
       <Text style={estilos.seccion}>1. Cliente</Text>
       <Campo etiqueta="Buscar cliente" value={buscarCliente} onChangeText={setBuscarCliente} placeholder="Nombre" />
       {clientesFiltrados.slice(0, 5).map((c) => (
@@ -100,9 +101,12 @@ export default function NuevaReservacionScreen() {
       ))}
 
       <Text style={estilos.seccion}>2. Fechas</Text>
-      <Campo etiqueta="Entrega (AAAA-MM-DD)" value={entrega} onChangeText={setEntrega} placeholder="2026-12-10" />
-      <Campo etiqueta="Evento (AAAA-MM-DD)" value={evento} onChangeText={setEvento} placeholder="2026-12-11" />
-      <Campo etiqueta="Devolución (AAAA-MM-DD)" value={devolucion} onChangeText={setDevolucion} placeholder="2026-12-12" />
+      <Campo etiqueta="Entrega (AAAA-MM-DD)" value={entrega} onChangeText={(t) => setEntrega(formatearFecha(t))}
+        placeholder="2026-12-10" keyboardType="number-pad" maxLength={10} />
+      <Campo etiqueta="Evento (AAAA-MM-DD)" value={evento} onChangeText={(t) => setEvento(formatearFecha(t))}
+        placeholder="2026-12-11" keyboardType="number-pad" maxLength={10} />
+      <Campo etiqueta="Devolución (AAAA-MM-DD)" value={devolucion} onChangeText={(t) => setDevolucion(formatearFecha(t))}
+        placeholder="2026-12-12" keyboardType="number-pad" maxLength={10} />
       <Boton texto="Ver disponibilidad" variante="secundario" onPress={verDisponibilidad} cargando={consultando} />
 
       {disponibilidad && (

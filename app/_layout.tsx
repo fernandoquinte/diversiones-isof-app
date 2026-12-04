@@ -13,6 +13,7 @@ function Rutas() {
         headerStyle: { backgroundColor: COLORES.azul },
         headerTintColor: '#fff',
         headerTitleStyle: { fontWeight: 'bold' },
+                headerBackButtonDisplayMode: 'minimal',
       }}
     >
       <Stack.Protected guard={!sesion}>
