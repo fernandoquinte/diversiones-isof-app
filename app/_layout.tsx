@@ -25,6 +25,7 @@ function Rutas() {
         <Stack.Screen name="producto-form" options={{ title: 'Producto' }} />
         <Stack.Screen name="reservacion-nueva" options={{ title: 'Nueva reservación' }} />
         <Stack.Screen name="reservacion/[id]" options={{ title: 'Detalle de reservación' }} />
+        <Stack.Screen name="resumen" options={{ title: 'Resumen' }} />
       </Stack.Protected>
     </Stack>
   );

@@ -8,6 +8,7 @@ export interface LoginResponse {
 export interface EntregaProxima {
   reservacionId: number;
   cliente: string;
+  fechaRegistro: string;
   fechaEntrega: string;
   total: number;
 }
@@ -69,6 +70,7 @@ export interface Reservacion {
   id: number;
   clienteId: number;
   cliente: string;
+  fechaRegistro: string;
   fechaEvento: string;
   fechaEntrega: string;
   fechaDevolucion: string;

@@ -1,17 +1,20 @@
 import { useCallback, useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
+import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { listarReservaciones } from '../../src/services/reservacionesService';
 import { mensajeDeError } from '../../src/services/api';
 import { EstadoReservacion, Reservacion } from '../../src/types';
 import { dinero } from '../../src/utils/formato';
-import { Boton, Cargando, COLORES, Estado, estilos, MensajeError, Tarjeta, Vacio } from '../../src/components/ui';
+import { Boton, Cargando, Chip, COLORES, Encabezado, Estado, estilos, MensajeError, Tarjeta, Vacio } from '../../src/components/ui';
 
 const FILTROS: (EstadoReservacion | undefined)[] = [undefined, 'Agendada', 'Entregada', 'Finalizada', 'Cancelada'];
 
 export default function ReservacionesScreen() {
+  const params = useLocalSearchParams<{ estado?: EstadoReservacion }>();
   const [reservaciones, setReservaciones] = useState<Reservacion[] | null>(null);
-  const [filtro, setFiltro] = useState<EstadoReservacion | undefined>(undefined);
+  const [filtro, setFiltro] = useState<EstadoReservacion | undefined>(params.estado);
+  const [buscar, setBuscar] = useState('');
   const [error, setError] = useState('');
 
   useFocusEffect(
@@ -21,26 +24,25 @@ export default function ReservacionesScreen() {
     }, [filtro])
   );
 
+  // Búsqueda por nombre del cliente
+  const lista = (reservaciones ?? []).filter((r) => r.cliente.toLowerCase().includes(buscar.trim().toLowerCase()));
+
   return (
     <View style={estilos.pantalla}>
-      <View style={estilos.contenido}>
-        <Boton texto="+ Nueva reservación" onPress={() => router.push('/reservacion-nueva')} />
-        {/* Filtro por estado */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 12 }}>
-          {FILTROS.map((f) => (
-            <Pressable key={f ?? 'todas'} onPress={() => setFiltro(f)} style={[styles.chip, filtro === f && styles.chipActivo]}>
-              <Text style={[styles.textoChip, filtro === f && { color: '#fff' }]}>{f ?? 'Todas'}</Text>
-            </Pressable>
-          ))}
+      <Encabezado titulo="Reservaciones" buscar={buscar} onBuscar={setBuscar} placeholder="Buscar por cliente" />
+      <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          {FILTROS.map((f) => <Chip key={f ?? 'todas'} texto={f ?? 'Todas'} activo={filtro === f} onPress={() => setFiltro(f)} />)}
         </ScrollView>
+        <Boton texto="+ Nueva reservación" onPress={() => router.push('/reservacion-nueva')} />
         <MensajeError texto={error} />
       </View>
 
       {!reservaciones && !error ? <Cargando /> : (
         <FlatList
-          data={reservaciones ?? []}
+          data={lista}
           keyExtractor={(r) => String(r.id)}
-          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}
+          contentContainerStyle={{ padding: 16, paddingTop: 8 }}
           ListEmptyComponent={<Vacio texto="No hay reservaciones." />}
           renderItem={({ item }) => (
             <Tarjeta onPress={() => router.push(`/reservacion/${item.id}`)}>
@@ -48,9 +50,15 @@ export default function ReservacionesScreen() {
                 <Text style={estilos.titulo}>{item.cliente}</Text>
                 <Estado estado={item.estado} />
               </View>
-              <Text style={estilos.texto}>Evento: {item.fechaEvento}</Text>
-              <Text style={estilos.texto}>Entrega {item.fechaEntrega} · Devolución {item.fechaDevolucion}</Text>
-              <Text style={[estilos.titulo, { marginTop: 4 }]}>{dinero(item.total)}</Text>
+              <View style={styles.dato}>
+                <MaterialCommunityIcons name="party-popper" size={15} color={COLORES.gris} />
+                <Text style={estilos.texto}>Evento {item.fechaEvento}</Text>
+              </View>
+              <View style={styles.dato}>
+                <MaterialCommunityIcons name="truck-delivery-outline" size={15} color={COLORES.gris} />
+                <Text style={estilos.texto}>{item.fechaEntrega} al {item.fechaDevolucion}</Text>
+              </View>
+              <Text style={styles.total}>{dinero(item.total)}</Text>
             </Tarjeta>
           )}
         />
@@ -60,7 +68,6 @@ export default function ReservacionesScreen() {
 }
 
 const styles = StyleSheet.create({
-  chip: { borderWidth: 1, borderColor: COLORES.azul, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 6, marginRight: 8, backgroundColor: '#fff' },
-  chipActivo: { backgroundColor: COLORES.azul },
-  textoChip: { color: COLORES.azul, fontWeight: '600' },
+  dato: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
+  total: { fontSize: 17, fontWeight: 'bold', color: COLORES.naranja, marginTop: 6 },
 });
